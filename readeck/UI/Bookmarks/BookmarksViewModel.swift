@@ -181,6 +181,14 @@ final class BookmarksViewModel {
         } catch {
             handleError(error, context: "load bookmarks (state: \(state.rawValue), type: \(type.map(\.rawValue)), tag: \(tag ?? "none"))")
             // Don't clear bookmarks on error - keep existing data visible
+
+            // Auto-fallback: if API failed and we think we're still connected,
+            // mark offline and serve cached content if available
+            if isNetworkError, let appSettings {
+                appSettings.isNetworkConnected = false
+                Logger.viewModel.info("📱 API failed despite NWPathMonitor online - marking offline, loading cache")
+                await loadCachedBookmarks()
+            }
         }
 
         isLoading = false
@@ -270,6 +278,8 @@ final class BookmarksViewModel {
     func retryLoading() async {
         errorMessage = nil
         isNetworkError = false
+        // Allow retry to attempt the API even if marked offline
+        appSettings?.isNetworkConnected = true
         await loadBookmarks(state: currentState, type: currentType, tag: currentTag)
     }
 

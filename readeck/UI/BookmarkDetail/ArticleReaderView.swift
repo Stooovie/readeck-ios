@@ -171,7 +171,7 @@ struct ArticleReaderView: View {
 
     private var scrollViewContent: some View {
         GeometryReader { geometry in
-            ScrollView {
+            ScrollView([.vertical]) {
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         if !(viewModel.settings?.hideHeroImage ?? false) {

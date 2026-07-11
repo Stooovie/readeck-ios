@@ -22,6 +22,7 @@ struct WebView: UIViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.scrollView.isScrollEnabled = false
+        webView.scrollView.panGestureRecognizer.delegate = context.coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor.clear
 
@@ -124,10 +125,16 @@ struct WebView: UIViewRepresentable {
                     --font-family: \(fontCSS.fontStackCSS);
                 }
 
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                    overflow-x: hidden;
+                    width: 100%;
+                }
+
                 body {
                     font-family: var(--font-family);
                     line-height: \(lineHeightValue);
-                    margin: 0;
                     padding: 16px \(horizontalMargin)px 100px;
                     background-color: var(--background-color);
                     color: var(--text-color);
@@ -727,7 +734,7 @@ struct WebView: UIViewRepresentable {
     }
 }
 
-final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate {
     // Callbacks
     var onHeightChange: ((Double) -> Void)?
     var onScroll: ((Double) -> Void)?
@@ -753,6 +760,21 @@ final class WebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageH
 
     deinit {
         cleanup()
+    }
+
+    // MARK: - UIGestureRecognizerDelegate
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        // Let the navigation controller's interactivePopGestureRecognizer
+        // take priority over WebView's scrollView pan gesture at the left edge.
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+
+        let velocity = pan.velocity(in: pan.view)
+        // If swiping right (edge swipe back), bail — let system handle it
+        if velocity.x > 0 {
+            return false
+        }
+        return true
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

@@ -159,7 +159,7 @@ struct ArticleReaderLegacyView: View {
 
     @ViewBuilder
     private func scrollableContent(geometry: GeometryProxy) -> some View {
-        ScrollView {
+        ScrollView([.vertical]) {
             scrollViewContent(geometry: geometry)
         }
         .coordinateSpace(name: "scrollView")
@@ -234,7 +234,7 @@ struct ArticleReaderLegacyView: View {
                     .frame(height: 3)
             }
             GeometryReader { geometry in
-                ScrollView {
+                ScrollView([.vertical]) {
                     // Invisible GeometryReader to track scroll offset
                     GeometryReader { scrollGeo in
                         Color.clear.preference(

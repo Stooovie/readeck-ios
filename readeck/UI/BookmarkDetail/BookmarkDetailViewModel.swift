@@ -120,8 +120,8 @@ final class BookmarkDetailViewModel {
             let httpCount = countOccurrences(in: cachedHTML, of: "src=\"http")
             Logger.viewModel.info("   Images in cached HTML: \(base64Count) Base64, \(httpCount) HTTP")
 
-            // Refresh from server in background to pick up annotations
-            // that may have been added since the article was cached
+            // Refresh from server in background to pick up annotations,
+            // but only if we're likely online (silent fail otherwise)
             Task {
                 do {
                     let serverHTML = try await getBookmarkArticleUseCase.execute(id: id)
@@ -131,7 +131,7 @@ final class BookmarkDetailViewModel {
                         processArticleContent()
                     }
                 } catch {
-                    Logger.viewModel.info("⚠️ Background refresh failed: \(error.localizedDescription)")
+                    Logger.viewModel.info("⚠️ Background refresh failed (offline?): \(error.localizedDescription)")
                 }
             }
 
@@ -151,7 +151,11 @@ final class BookmarkDetailViewModel {
             #endif
             Logger.viewModel.info("✅ Fetched article from server (\(articleContent.utf8.count) bytes)")
         } catch {
-            errorMessage = "Error loading article"
+            // Don't overwrite article content if we already have it from cache
+            // (forceRefresh path may still have stale cache visible)
+            if articleContent.isEmpty {
+                errorMessage = "Error loading article"
+            }
             Logger.viewModel.error("❌ Failed to load article: \(error.localizedDescription)")
         }
 
